@@ -1,0 +1,936 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AMO — Gestion Matériel</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0e0f11;--surface:#16181c;--surface2:#1e2027;--border:#2a2d35;--accent:#0078d4;--accent2:#00b4d8;--danger:#ff5a5a;--ok:#4ecb71;--warn:#f5a623;--text:#e8eaf0;--muted:#6b7080;--fh:'Syne',sans-serif;--fb:'DM Sans',sans-serif;--fm:'DM Mono',monospace}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:var(--fb);font-size:14px;min-height:100vh;overflow-x:hidden}
+body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(0,120,212,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(0,120,212,.04) 1px,transparent 1px);background-size:32px 32px;pointer-events:none;z-index:0}
+
+/* SETUP */
+#setup{position:fixed;inset:0;z-index:9999;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:24px;overflow-y:auto}
+.setup-card{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:40px;max-width:600px;width:100%}
+.slogo{font-family:var(--fh);font-size:28px;color:var(--accent);margin-bottom:4px}
+.slogo span{color:var(--text)}
+.ssub{color:var(--muted);font-size:13px;margin-bottom:26px}
+.steps-box{background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:18px;margin-bottom:22px}
+.steps-title{font-size:11px;font-weight:700;color:var(--accent2);margin-bottom:12px;text-transform:uppercase;letter-spacing:.8px}
+.srow{display:flex;gap:10px;align-items:flex-start;margin-bottom:10px;font-size:13px;color:var(--muted);line-height:1.5}
+.srow:last-child{margin-bottom:0}
+.sn{background:var(--accent);color:#fff;border-radius:50%;width:20px;height:20px;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;flex-shrink:0;margin-top:2px}
+.srow a{color:var(--accent2);text-decoration:none}.srow a:hover{text-decoration:underline}
+.srow strong{color:var(--text)}
+.sfields{display:grid;gap:12px;margin-bottom:16px}
+.sf label{font-size:11px;text-transform:uppercase;letter-spacing:.8px;color:var(--muted);display:block;margin-bottom:5px}
+.sf input{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:10px 14px;color:var(--text);font-family:var(--fm);font-size:13px;outline:none;transition:border-color .2s}
+.sf input:focus{border-color:var(--accent)}
+.sf .hint{font-size:11px;color:var(--muted);margin-top:4px}
+.cfg-ok{background:rgba(78,203,113,.1);border:1px solid rgba(78,203,113,.25);border-radius:8px;padding:8px 12px;font-size:12px;color:var(--ok);display:none;margin-bottom:12px}
+.sbtn{width:100%;padding:13px;background:var(--accent);color:#fff;border:none;border-radius:10px;font-family:var(--fh);font-size:15px;cursor:pointer;transition:all .2s;margin-bottom:10px}
+.sbtn:hover{background:#106ebe}.sbtn:disabled{opacity:.45;cursor:not-allowed}
+.dbtn{width:100%;padding:10px;background:none;color:var(--muted);border:1px solid var(--border);border-radius:10px;font-family:var(--fb);font-size:13px;cursor:pointer;transition:all .2s}
+.dbtn:hover{border-color:var(--warn);color:var(--warn)}
+
+/* IDENTITY */
+#identity{position:fixed;inset:0;z-index:8888;background:rgba(0,0,0,.82);backdrop-filter:blur(8px);display:none;align-items:center;justify-content:center;padding:24px}
+#identity.open{display:flex}
+.id-card{background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:36px;max-width:400px;width:100%;text-align:center}
+.id-av{font-size:48px;margin-bottom:14px}
+.id-t{font-family:var(--fh);font-size:22px;margin-bottom:6px}
+.id-s{color:var(--muted);font-size:13px;margin-bottom:28px}
+.id-opt{display:flex;align-items:center;gap:14px;padding:16px 20px;border-radius:12px;border:1px solid var(--border);background:var(--surface2);cursor:pointer;transition:all .2s;text-align:left;margin-bottom:10px;width:100%}
+.id-opt:hover{border-color:var(--accent);background:rgba(0,120,212,.08)}
+.id-opt-ic{font-size:26px}
+.id-opt-inf strong{display:block;font-size:14px;margin-bottom:2px}
+.id-opt-inf span{font-size:12px;color:var(--muted)}
+.id-sep{color:var(--muted);font-size:12px;margin:14px 0;position:relative}
+.id-sep::before,.id-sep::after{content:'';position:absolute;top:50%;width:42%;height:1px;background:var(--border)}
+.id-sep::before{left:0}.id-sep::after{right:0}
+.id-row{display:flex;gap:8px;text-align:left}
+.id-in{flex:1;background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:10px 14px;color:var(--text);font-family:var(--fb);font-size:13px;outline:none;transition:border-color .2s}
+.id-in:focus{border-color:var(--accent)}
+.id-go{padding:10px 18px;background:var(--accent);color:#fff;border:none;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer}
+.id-go:hover{background:#106ebe}
+#pin-zone{display:none;margin-top:12px;text-align:left}
+.pin-lbl{font-size:12px;color:var(--muted);margin-bottom:6px}
+.pin-row{display:flex;gap:8px}
+.pin-in{flex:1;background:var(--surface2);border:1px solid rgba(255,90,90,.5);border-radius:8px;padding:10px;color:var(--text);font-family:var(--fm);font-size:18px;outline:none;letter-spacing:5px;text-align:center}
+.pin-go{padding:10px 18px;background:var(--danger);color:#fff;border:none;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer}
+#pin-err{font-size:12px;color:var(--danger);margin-top:6px;display:none}
+
+/* LOADING */
+#loading{position:fixed;inset:0;background:rgba(14,15,17,.92);z-index:7777;display:none;align-items:center;justify-content:center;flex-direction:column;gap:16px}
+.spin{width:40px;height:40px;border:3px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+#loading p{color:var(--muted);font-size:13px}
+
+/* HEADER */
+header{position:sticky;top:0;z-index:100;background:rgba(14,15,17,.94);backdrop-filter:blur(16px);border-bottom:1px solid var(--border);padding:0 28px;display:flex;align-items:center;gap:14px;height:58px}
+.logo{font-family:var(--fh);font-size:18px;color:var(--accent);white-space:nowrap}
+.logo span{color:var(--text)}
+.vsep{width:1px;height:24px;background:var(--border)}
+.nav{display:flex;gap:4px;flex:1}
+.nb{background:none;border:none;cursor:pointer;font-family:var(--fb);font-size:13px;font-weight:500;color:var(--muted);padding:6px 14px;border-radius:6px;transition:all .2s;position:relative}
+.nb:hover{color:var(--text);background:var(--surface2)}
+.nb.active{color:var(--accent);background:rgba(0,120,212,.1)}
+.badge{display:inline-flex;align-items:center;justify-content:center;background:var(--danger);color:#fff;font-size:10px;font-weight:700;width:16px;height:16px;border-radius:50%;position:absolute;top:2px;right:4px}
+.hright{display:flex;align-items:center;gap:10px;margin-left:auto}
+.sdot{width:7px;height:7px;border-radius:50%;background:var(--muted);transition:background .3s}
+.sdot.ok{background:var(--ok);animation:pulse 2s infinite}
+.sdot.demo{background:var(--warn)}
+.sdot.err{background:var(--danger)}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.uchip{display:flex;align-items:center;gap:8px;background:var(--surface2);border:1px solid var(--border);padding:5px 12px;border-radius:20px;font-size:12px;color:var(--muted);cursor:pointer;transition:border-color .2s}
+.uchip:hover{border-color:var(--accent)}
+.uchip strong{color:var(--text)}
+.rb{font-size:10px;font-weight:700;padding:2px 7px;border-radius:4px;font-family:var(--fm)}
+.rb.admin{background:rgba(255,90,90,.15);color:var(--danger)}
+.rb.user{background:rgba(0,120,212,.15);color:var(--accent)}
+
+/* MAIN */
+main{position:relative;z-index:1;padding:28px;max-width:1240px;margin:0 auto}
+.view{display:none}
+.view.active{display:block;animation:fi .25s ease}
+@keyframes fi{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.page-title{font-family:var(--fh);font-size:26px;margin-bottom:6px}
+.page-sub{color:var(--muted);font-size:13px;margin-bottom:24px}
+
+/* SHARE BANNER */
+.share-banner{background:linear-gradient(135deg,rgba(0,120,212,.1),rgba(0,180,216,.07));border:1px solid rgba(0,120,212,.25);border-radius:12px;padding:14px 18px;margin-bottom:22px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.surl{flex:1;background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:7px 12px;font-family:var(--fm);font-size:12px;color:var(--accent2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cbtn{padding:8px 16px;background:var(--accent);color:#fff;border:none;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer}
+.cbtn:hover{background:#106ebe}
+
+/* STATS */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:28px}
+.sc{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:18px 20px;position:relative;overflow:hidden;transition:border-color .2s}
+.sc:hover{border-color:var(--c,var(--accent))}
+.sc::after{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:var(--c,var(--accent))}
+.sl{font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin-bottom:8px}
+.sv{font-family:var(--fh);font-size:32px;color:var(--c,var(--accent))}
+.sd{font-size:12px;color:var(--muted);margin-top:4px}
+
+/* TOOLBAR */
+.toolbar{display:flex;align-items:center;gap:10px;margin-bottom:18px;flex-wrap:wrap}
+.sb2{flex:1;min-width:180px;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:8px 14px;color:var(--text);font-family:var(--fb);font-size:13px;outline:none;transition:border-color .2s}
+.sb2:focus{border-color:var(--accent)}
+.sb2::placeholder{color:var(--muted)}
+select.fsel{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:8px 14px;color:var(--text);font-family:var(--fb);font-size:13px;outline:none;cursor:pointer}
+.btn{padding:8px 18px;border-radius:8px;border:none;cursor:pointer;font-family:var(--fb);font-size:13px;font-weight:500;transition:all .2s}
+.bp{background:var(--accent);color:#fff}.bp:hover{background:#106ebe}
+.bo{background:none;border:1px solid var(--border);color:var(--text)}.bo:hover{border-color:var(--accent);color:var(--accent)}
+.bd{background:var(--danger);color:#fff}.bd:hover{background:#e04040}
+.bw{background:rgba(245,166,35,.15);color:var(--warn);border:1px solid rgba(245,166,35,.3)}.bw:hover{background:rgba(245,166,35,.25)}
+.bsm{padding:5px 11px;font-size:12px}
+.admin-only{display:none}
+
+/* TABS (reservations) */
+.tabs{display:flex;gap:0;margin-bottom:18px;background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:4px;width:fit-content}
+.tab{padding:7px 18px;border-radius:7px;border:none;background:none;cursor:pointer;font-family:var(--fb);font-size:13px;font-weight:500;color:var(--muted);transition:all .2s}
+.tab.active{background:var(--surface);color:var(--text);box-shadow:0 1px 4px rgba(0,0,0,.3)}
+.tab .cnt{display:inline-flex;align-items:center;justify-content:center;background:var(--accent);color:#fff;font-size:10px;font-weight:700;min-width:16px;height:16px;border-radius:8px;padding:0 4px;margin-left:6px}
+.tab .cnt.warn{background:var(--warn)}
+.tab .cnt.muted{background:var(--muted)}
+
+/* TABLE */
+.tw{background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow:hidden}
+table{width:100%;border-collapse:collapse}
+thead th{background:var(--surface2);padding:11px 16px;text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--muted);font-weight:500;border-bottom:1px solid var(--border)}
+tbody tr{border-bottom:1px solid var(--border);transition:background .15s}
+tbody tr:last-child{border-bottom:none}
+tbody tr:hover{background:var(--surface2)}
+td{padding:11px 16px;font-size:13px;vertical-align:middle}
+.archived-row td{opacity:.55}
+
+/* PILL */
+.pill{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:600}
+.pill::before{content:'';width:6px;height:6px;border-radius:50%;background:currentColor}
+.pok{background:rgba(78,203,113,.12);color:var(--ok)}
+.pwarn{background:rgba(245,166,35,.12);color:var(--warn)}
+.pdanger{background:rgba(255,90,90,.12);color:var(--danger)}
+.pinfo{background:rgba(0,120,212,.12);color:var(--accent)}
+.pmuted{background:rgba(107,112,128,.12);color:var(--muted)}
+.ctag{font-family:var(--fm);font-size:11px;background:var(--surface2);border:1px solid var(--border);padding:2px 8px;border-radius:4px;color:var(--muted)}
+.acts{display:flex;gap:5px;flex-wrap:wrap}
+
+/* PROBLEM CARDS */
+.prob-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:18px;margin-bottom:12px;transition:border-color .2s}
+.prob-card:hover{border-color:rgba(255,90,90,.35)}
+.ph{display:flex;align-items:center;gap:10px;margin-bottom:8px;flex-wrap:wrap}
+.ptitle{font-weight:600;font-size:14px;flex:1}
+.pbody{font-size:13px;color:var(--muted);line-height:1.6;margin-bottom:10px}
+.pfoot{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.pmeta{font-family:var(--fm);font-size:11px;color:var(--muted)}
+
+/* TIMELINE */
+.timeline{display:flex;flex-direction:column;gap:12px}
+.tl{display:flex;gap:14px;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:14px 16px;transition:border-color .2s}
+.tl:hover{border-color:var(--accent)}
+.tl-dot{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0;margin-top:2px}
+.tlc{flex:1}
+.tlh{display:flex;align-items:center;gap:8px;margin-bottom:4px;flex-wrap:wrap}
+.tlmat{font-weight:600;font-size:14px}
+.tldate{font-family:var(--fm);font-size:11px;color:var(--muted)}
+.tldesc{font-size:13px;color:var(--muted);line-height:1.5}
+.tlwho{font-size:11px;color:var(--accent2);margin-top:4px}
+
+/* MODAL */
+.mo{display:none;position:fixed;inset:0;background:rgba(0,0,0,.72);backdrop-filter:blur(4px);z-index:999;align-items:center;justify-content:center;padding:16px}
+.mo.open{display:flex}
+.modal{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:32px;width:100%;max-width:520px;max-height:92vh;overflow-y:auto;animation:mIn .2s ease}
+@keyframes mIn{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
+.mtitle{font-family:var(--fh);font-size:20px;margin-bottom:20px}
+.fg{margin-bottom:16px}
+.fl{font-size:12px;text-transform:uppercase;letter-spacing:.8px;color:var(--muted);margin-bottom:6px;display:block}
+.fi,.fs,.ft{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:10px 14px;color:var(--text);font-family:var(--fb);font-size:13px;outline:none;transition:border-color .2s}
+.fi:focus,.fs:focus,.ft:focus{border-color:var(--accent)}
+.ft{resize:vertical;min-height:80px}
+.frow{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.mfoot{display:flex;gap:10px;justify-content:flex-end;margin-top:24px}
+.sevg{display:flex;gap:8px}
+.svb{flex:1;padding:8px;border-radius:8px;border:1px solid var(--border);background:var(--surface2);cursor:pointer;text-align:center;font-size:12px;font-weight:600;color:var(--muted);transition:all .2s}
+.svb.sl{border-color:var(--ok);background:rgba(78,203,113,.1);color:var(--ok)}
+.svb.sm{border-color:var(--warn);background:rgba(245,166,35,.1);color:var(--warn)}
+.svb.sh{border-color:var(--danger);background:rgba(255,90,90,.1);color:var(--danger)}
+
+/* CONFIRM MODAL */
+.confirm-modal{background:var(--surface);border:1px solid rgba(255,90,90,.3);border-radius:16px;padding:32px;width:100%;max-width:420px;text-align:center;animation:mIn .2s ease}
+.confirm-icon{font-size:48px;margin-bottom:16px}
+.confirm-title{font-family:var(--fh);font-size:20px;margin-bottom:8px}
+.confirm-sub{color:var(--muted);font-size:13px;margin-bottom:24px;line-height:1.5}
+.confirm-btns{display:flex;gap:10px;justify-content:center}
+
+/* EMPTY */
+.empty{text-align:center;padding:60px 20px;color:var(--muted)}
+.empty-icon{font-size:48px;margin-bottom:16px}
+
+/* TOAST */
+.tw2{position:fixed;bottom:24px;right:24px;z-index:9999;display:flex;flex-direction:column;gap:8px}
+.toast{background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:12px 18px;display:flex;align-items:center;gap:10px;font-size:13px;min-width:240px;animation:tIn .3s ease;box-shadow:0 8px 24px rgba(0,0,0,.4)}
+@keyframes tIn{from{opacity:0;transform:translateX(20px)}to{opacity:1;transform:none}}
+.tok{border-left:3px solid var(--ok)}.twarn{border-left:3px solid var(--warn)}.terr{border-left:3px solid var(--danger)}
+
+@media(max-width:768px){.stats{grid-template-columns:repeat(2,1fr)}.frow{grid-template-columns:1fr}header{padding:0 14px}main{padding:14px}.nb span.txt{display:none}}
+</style>
+</head>
+<body>
+
+<!-- SETUP -->
+<div id="setup">
+<div class="setup-card">
+  <div class="slogo">AMO<span>·SITE</span></div>
+  <div class="ssub">Connectez votre compte Microsoft 365 — configuration unique, données partagées avec toute l'équipe via OneDrive</div>
+  <div class="steps-box">
+    <div class="steps-title">📋 Obtenir vos identifiants Azure (5 min)</div>
+    <div class="srow"><div class="sn">1</div><div>Connectez-vous sur <a href="https://portal.azure.com" target="_blank">portal.azure.com</a> avec votre compte Microsoft 365</div></div>
+    <div class="srow"><div class="sn">2</div><div>Cherchez <strong>«&nbsp;Inscriptions d'applications&nbsp;»</strong> → <strong>Nouvelle inscription</strong> → nom : <em>AMO-Matériel</em></div></div>
+    <div class="srow"><div class="sn">3</div><div>Copiez l'<strong>ID d'application (client)</strong> et l'<strong>ID de l'annuaire (tenant)</strong></div></div>
+    <div class="srow"><div class="sn">4</div><div>Dans <strong>Authentification</strong> → ajoutez l'URL de cette page comme URI de redirection (type <strong>SPA</strong>)</div></div>
+    <div class="srow"><div class="sn">5</div><div>Dans <strong>API autorisées</strong> → Microsoft Graph → <strong>Files.ReadWrite</strong> (autorisations déléguées)</div></div>
+  </div>
+  <div class="sfields">
+    <div class="sf"><label>Client ID (ID Application) *</label><input id="cfg-cid" type="text" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" oninput="checkCfg()"></div>
+    <div class="sf"><label>Tenant ID (ID Annuaire) *</label><input id="cfg-tid" type="text" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" oninput="checkCfg()"></div>
+    <div class="sf"><label>Code PIN Admin *</label><input id="cfg-pin" type="password" placeholder="Choisissez un code secret, ex: AMO2026" maxlength="30"><div class="hint">Ce code vous permettra seul d'ajouter / modifier / supprimer du matériel.</div></div>
+  </div>
+  <div class="cfg-ok" id="cfg-ok">✅ Identifiants valides — vous pouvez vous connecter</div>
+  <button class="sbtn" id="conn-btn" onclick="connectMs()" disabled>🔗 Se connecter avec Microsoft 365</button>
+  <button class="dbtn" onclick="startDemo()">⚡ Mode démo local (sans connexion — pour tester)</button>
+</div>
+</div>
+
+<!-- IDENTITY -->
+<div id="identity">
+<div class="id-card">
+  <div class="id-av">👋</div>
+  <div class="id-t">Qui êtes-vous ?</div>
+  <div class="id-s">Identifiez-vous pour accéder à l'outil</div>
+  <button class="id-opt" onclick="showPin()">
+    <div class="id-opt-ic">🔐</div>
+    <div class="id-opt-inf"><strong>Responsable Matériel</strong><span>Accès complet · code PIN requis</span></div>
+  </button>
+  <div class="id-sep">ou</div>
+  <div style="text-align:left">
+    <div style="font-size:12px;color:var(--muted);margin-bottom:8px">👤 Accès collaborateur (réservation &amp; signalement)</div>
+    <div class="id-row">
+      <input class="id-in" id="collab-name" placeholder="Votre prénom et nom" onkeydown="if(event.key==='Enter')okCollab()">
+      <button class="id-go" onclick="okCollab()">Entrer →</button>
+    </div>
+  </div>
+  <div id="pin-zone">
+    <div class="pin-lbl">🔑 Code PIN admin</div>
+    <div class="pin-row">
+      <input class="pin-in" id="pin-in" type="password" placeholder="••••" onkeydown="if(event.key==='Enter')okAdmin()">
+      <button class="pin-go" onclick="okAdmin()">OK</button>
+    </div>
+    <div id="pin-err">❌ Code incorrect</div>
+  </div>
+</div>
+</div>
+
+<!-- LOADING -->
+<div id="loading"><div class="spin"></div><p id="load-msg">Chargement…</p></div>
+
+<!-- CONFIRM MODAL -->
+<div class="mo" id="m-confirm">
+  <div class="confirm-modal">
+    <div class="confirm-icon" id="conf-icon">⚠️</div>
+    <div class="confirm-title" id="conf-title">Confirmer</div>
+    <div class="confirm-sub" id="conf-sub"></div>
+    <div class="confirm-btns">
+      <button class="btn bo" onclick="closeM('m-confirm')">Annuler</button>
+      <button class="btn bd" id="conf-ok-btn">Confirmer</button>
+    </div>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app" style="display:none">
+<header>
+  <div class="logo">AMO<span>·SITE</span></div>
+  <div class="vsep"></div>
+  <nav class="nav">
+    <button class="nb active" onclick="goView('inventaire',this)">📦 <span class="txt">Inventaire</span></button>
+    <button class="nb" onclick="goView('reservations',this)">📅 <span class="txt">Réservations</span></button>
+    <button class="nb" onclick="goView('problemes',this)">⚠️ <span class="txt">Problèmes</span><span class="badge" id="bprob" style="display:none">0</span></button>
+    <button class="nb" onclick="goView('historique',this)">🕐 <span class="txt">Historique</span></button>
+  </nav>
+  <div class="hright">
+    <div class="sdot" id="sdot"></div>
+    <div class="uchip" onclick="switchUser()">
+      <strong id="uname">—</strong>
+      <span class="rb" id="urb">—</span>
+    </div>
+  </div>
+</header>
+
+<main>
+
+<!-- INVENTAIRE -->
+<div class="view active" id="view-inventaire">
+  <div class="page-title">Inventaire Matériel</div>
+  <div class="page-sub">Parc matériel pour les visites de site AMO</div>
+  <div class="share-banner admin-only">
+    <div>
+      <div style="font-size:12px;font-weight:700;color:var(--accent2);margin-bottom:4px">🔗 Lien à partager avec votre équipe</div>
+      <div class="surl" id="share-url">—</div>
+    </div>
+    <button class="cbtn" onclick="copyLink()">📋 Copier</button>
+  </div>
+  <div class="stats" id="stats"></div>
+  <div class="toolbar">
+    <input class="sb2" placeholder="🔍  Rechercher un équipement…" oninput="filterInv(this.value)">
+    <select class="fsel" id="fcat" onchange="filterInv()"><option value="">Toutes catégories</option><option>Mesure</option><option>Sécurité</option><option>Documentation</option><option>Communication</option><option>Inspection</option></select>
+    <select class="fsel" id="fst" onchange="filterInv()"><option value="">Tous statuts</option><option>Disponible</option><option>Réservé</option><option>Problème</option></select>
+    <button class="btn bp admin-only" onclick="openM('m-add')">+ Ajouter</button>
+  </div>
+  <div class="tw"><table><thead><tr><th>Référence</th><th>Désignation</th><th>Catégorie</th><th>Total</th><th>Dispo.</th><th>Statut</th><th>Emplacement</th><th>Actions</th></tr></thead><tbody id="inv-tb"></tbody></table></div>
+</div>
+
+<!-- RESERVATIONS -->
+<div class="view" id="view-reservations">
+  <div class="page-title">Réservations</div>
+  <div class="page-sub">Planifiez et suivez les sorties de matériel</div>
+  <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:16px">
+    <div class="tabs">
+      <button class="tab active" id="tab-actives" onclick="switchResTab('actives')">En cours &amp; À venir <span class="cnt warn" id="cnt-actives">0</span></button>
+      <button class="tab" id="tab-archives" onclick="switchResTab('archives')">Archives <span class="cnt muted" id="cnt-archives">0</span></button>
+    </div>
+    <button class="btn bp" onclick="prepResa();openM('m-res')">+ Nouvelle réservation</button>
+  </div>
+  <div id="res-active-section">
+    <div class="tw"><table><thead><tr><th>N°</th><th>Matériel</th><th>Chargé</th><th>Site / Projet</th><th>Départ</th><th>Retour prévu</th><th>Statut</th><th>Actions</th></tr></thead><tbody id="res-tb"></tbody></table></div>
+  </div>
+  <div id="res-archive-section" style="display:none">
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px">
+      <input class="sb2" style="max-width:280px" placeholder="🔍  Rechercher dans les archives…" oninput="filterArch(this.value)">
+    </div>
+    <div class="tw"><table><thead><tr><th>N°</th><th>Matériel</th><th>Chargé</th><th>Site / Projet</th><th>Départ</th><th>Retour</th><th>État retour</th><th class="admin-only">Action</th></tr></thead><tbody id="arch-tb"></tbody></table></div>
+  </div>
+</div>
+
+<!-- PROBLEMES -->
+<div class="view" id="view-problemes">
+  <div class="page-title">Remontée de Problèmes</div>
+  <div class="page-sub">Signalez et suivez les incidents matériel</div>
+  <div class="toolbar">
+    <input class="sb2" placeholder="🔍  Rechercher…" style="max-width:300px" oninput="filterProbs(this.value)">
+    <select class="fsel" id="fprob" onchange="renderProbs()"><option value="">Tous statuts</option><option>Ouvert</option><option>En traitement</option><option>Résolu</option></select>
+    <button class="btn bd" onclick="prepProb();openM('m-prob')">⚠ Signaler un problème</button>
+  </div>
+  <div id="prob-list"></div>
+</div>
+
+<!-- HISTORIQUE -->
+<div class="view" id="view-historique">
+  <div class="page-title">Historique</div>
+  <div class="page-sub">Journal complet des mouvements et événements</div>
+  <div class="toolbar">
+    <input class="sb2" placeholder="🔍  Filtrer l'historique…" style="max-width:300px" oninput="filterHist(this.value)">
+  </div>
+  <div class="timeline" id="hist-list"></div>
+</div>
+
+</main>
+</div><!-- #app -->
+
+<!-- MODALS -->
+
+<!-- ADD / EDIT MATERIEL -->
+<div class="mo" id="m-add">
+  <div class="modal">
+    <div class="mtitle" id="m-add-title">➕ Ajouter un équipement</div>
+    <input type="hidden" id="m-edit-id">
+    <div class="frow">
+      <div class="fg"><label class="fl">Référence *</label><input class="fi" id="m-ref" placeholder="Ex: CAM-003"></div>
+      <div class="fg"><label class="fl">Catégorie *</label><select class="fs" id="m-cat"><option>Mesure</option><option>Sécurité</option><option>Documentation</option><option>Communication</option><option>Inspection</option></select></div>
+    </div>
+    <div class="fg"><label class="fl">Désignation *</label><input class="fi" id="m-name" placeholder="Ex: Laser télémètre Leica DISTO X3"></div>
+    <div class="frow">
+      <div class="fg"><label class="fl">Quantité totale</label><input class="fi" id="m-qty" type="number" value="1" min="1"></div>
+      <div class="fg"><label class="fl">Emplacement</label><input class="fi" id="m-loc" placeholder="Ex: Armoire A – E2"></div>
+    </div>
+    <div class="fg"><label class="fl">Notes</label><textarea class="ft" id="m-notes" placeholder="Accessoires, précautions…"></textarea></div>
+    <div class="mfoot">
+      <button class="btn bo" onclick="closeM('m-add')">Annuler</button>
+      <button class="btn bp" id="m-add-save-btn" onclick="saveMat()">Enregistrer</button>
+    </div>
+  </div>
+</div>
+
+<!-- RESERVATION -->
+<div class="mo" id="m-res">
+  <div class="modal">
+    <div class="mtitle">📅 Nouvelle Réservation</div>
+    <div class="fg"><label class="fl">Matériel *</label><select class="fs" id="r-mat"></select></div>
+    <div class="frow">
+      <div class="fg"><label class="fl">Quantité</label><input class="fi" id="r-qty" type="number" value="1" min="1"></div>
+      <div class="fg"><label class="fl">Chargé de mission *</label><input class="fi" id="r-who" placeholder="Prénom Nom"></div>
+    </div>
+    <div class="fg"><label class="fl">Site / Projet *</label><input class="fi" id="r-site" placeholder="Ex: ZAC Croix-Luizet – Lot B"></div>
+    <div class="frow">
+      <div class="fg"><label class="fl">Date de départ *</label><input class="fi" id="r-start" type="date"></div>
+      <div class="fg"><label class="fl">Retour prévu *</label><input class="fi" id="r-end" type="date"></div>
+    </div>
+    <div class="fg"><label class="fl">Remarques</label><textarea class="ft" id="r-notes" placeholder="Instructions, précautions…"></textarea></div>
+    <div class="mfoot">
+      <button class="btn bo" onclick="closeM('m-res')">Annuler</button>
+      <button class="btn bp" onclick="addRes()">Confirmer</button>
+    </div>
+  </div>
+</div>
+
+<!-- PROBLEME -->
+<div class="mo" id="m-prob">
+  <div class="modal">
+    <div class="mtitle">⚠️ Signaler un Problème</div>
+    <div class="fg"><label class="fl">Matériel concerné *</label><select class="fs" id="p-mat"></select></div>
+    <div class="fg"><label class="fl">Décrit par</label><input class="fi" id="p-who" placeholder="Votre nom"></div>
+    <div class="fg">
+      <label class="fl">Sévérité *</label>
+      <div class="sevg">
+        <div class="svb" onclick="setSev('Faible',this)">🟢 Faible</div>
+        <div class="svb" onclick="setSev('Moyen',this)">🟡 Moyen</div>
+        <div class="svb" onclick="setSev('Critique',this)">🔴 Critique</div>
+      </div>
+      <input type="hidden" id="p-sev">
+    </div>
+    <div class="fg"><label class="fl">Titre *</label><input class="fi" id="p-title" placeholder="Résumé bref du problème"></div>
+    <div class="fg"><label class="fl">Description</label><textarea class="ft" id="p-desc" placeholder="Décrivez les conditions, symptômes…"></textarea></div>
+    <div class="mfoot">
+      <button class="btn bo" onclick="closeM('m-prob')">Annuler</button>
+      <button class="btn bd" onclick="addProb()">Signaler</button>
+    </div>
+  </div>
+</div>
+
+<!-- RETOUR -->
+<div class="mo" id="m-ret">
+  <div class="modal">
+    <div class="mtitle">🔄 Enregistrer un retour</div>
+    <div class="fg"><label class="fl">Réservation</label><div id="ret-info" style="background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:12px;font-size:13px;color:var(--muted)"></div></div>
+    <div class="fg"><label class="fl">État au retour</label>
+      <select class="fs" id="ret-etat">
+        <option>✅ Bon état</option>
+        <option>⚠️ Légèrement endommagé</option>
+        <option>❌ Endommagé</option>
+      </select>
+    </div>
+    <div class="fg"><label class="fl">Commentaire</label><textarea class="ft" id="ret-cmt" placeholder="Observations au retour…"></textarea></div>
+    <div class="mfoot">
+      <button class="btn bo" onclick="closeM('m-ret')">Annuler</button>
+      <button class="btn bp" onclick="doRetour()">Valider le retour</button>
+    </div>
+  </div>
+</div>
+
+<div class="tw2" id="tw2"></div>
+
+<script>
+// ══════ STATE ══════
+let user={name:'',role:'user'};
+let adminPin='';
+let isDemo=false;
+let msalApp=null;
+let token=null;
+let curRetId=null;
+let resTab='actives';
+let db={materiel:[],reservations:[],problemes:[],historique:[]};
+const FILE='amo-materiel-data.json';
+const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const EMOJ={Mesure:'📐',Sécurité:'🦺',Documentation:'📷',Communication:'📡',Inspection:'🔦'};
+
+const DEMO={
+  materiel:[
+    {id:'MAT-001',ref:'TLM-001',name:'Laser télémètre Leica DISTO',cat:'Mesure',qty:3,dispo:3,loc:'Armoire A – E1',notes:'Vérifier batterie avant sortie',statut:'Disponible'},
+    {id:'MAT-002',ref:'CAM-001',name:'Appareil photo Nikon D7500',cat:'Documentation',qty:2,dispo:1,loc:'Armoire B – E2',notes:'+ 2 batteries + trépied',statut:'Réservé'},
+    {id:'MAT-003',ref:'SEC-001',name:'Casque de chantier',cat:'Sécurité',qty:10,dispo:7,loc:'Étagère entrée',notes:'',statut:'Disponible'},
+    {id:'MAT-004',ref:'SEC-002',name:'Gilet haute visibilité',cat:'Sécurité',qty:10,dispo:5,loc:'Étagère entrée',notes:'',statut:'Réservé'},
+    {id:'MAT-005',ref:'INS-001',name:'Caméra thermique Flir',cat:'Inspection',qty:1,dispo:0,loc:'Coffret C',notes:'Calibration jan. 2026',statut:'Problème'},
+    {id:'MAT-006',ref:'COM-001',name:'Talkie-walkie Motorola',cat:'Communication',qty:6,dispo:6,loc:'Armoire A – E3',notes:'Lot de 3 + chargeurs',statut:'Disponible'},
+    {id:'MAT-007',ref:'INS-002',name:"Endoscope d'inspection",cat:'Inspection',qty:2,dispo:2,loc:'Coffret C',notes:'',statut:'Disponible'},
+    {id:'MAT-008',ref:'DOC-001',name:'Tablette Getac robuste',cat:'Documentation',qty:3,dispo:2,loc:'Armoire B – E1',notes:'BIM embarqué',statut:'Réservé'},
+  ],
+  reservations:[
+    {id:'RES-001',matId:'MAT-002',matName:'Appareil photo Nikon D7500',qty:1,who:'Camille Durand',site:'ZAC Croix-Luizet – Lot B',start:'2026-04-20',end:'2026-04-23',statut:'En cours',notes:'',retourEtat:'',retourCmt:''},
+    {id:'RES-002',matId:'MAT-004',matName:'Gilet haute visibilité',qty:5,who:'Thomas Bernier',site:'Réhab. Clinique Mutualiste',start:'2026-04-18',end:'2026-04-25',statut:'En cours',notes:'',retourEtat:'',retourCmt:''},
+    {id:'RES-003',matId:'MAT-008',matName:'Tablette Getac robuste',qty:1,who:'Sophie Marchand',site:'Halle Industrielle Bron',start:'2026-04-28',end:'2026-04-30',statut:'À venir',notes:'Charger la veille',retourEtat:'',retourCmt:''},
+    {id:'RES-004',matId:'MAT-001',matName:'Laser télémètre Leica DISTO',qty:1,who:'Julien Favre',site:'Résidence La Ducière',start:'2026-04-10',end:'2026-04-15',statut:'Terminée',notes:'',retourEtat:'✅ Bon état',retourCmt:'RAS'},
+    {id:'RES-005',matId:'MAT-006',matName:'Talkie-walkie Motorola',qty:2,who:'Camille Durand',site:'Hôpital Feyzin',start:'2026-04-05',end:'2026-04-08',statut:'Terminée',notes:'',retourEtat:'✅ Bon état',retourCmt:''},
+  ],
+  problemes:[
+    {id:'PRO-001',matId:'MAT-005',matName:'Caméra thermique Flir',who:'Mathieu Roux',sev:'Critique',title:'Écran fissuré après chute',desc:"L'appareil est tombé lors d'une visite, l'écran est fissuré et ne s'allume plus.",statut:'Ouvert',date:'2026-04-19'},
+  ],
+  historique:[
+    {type:'sortie',mat:'Appareil photo Nikon D7500',who:'Camille Durand',site:'ZAC Croix-Luizet',date:'2026-04-20',desc:'Sortie – RES-001'},
+    {type:'probleme',mat:'Caméra thermique Flir',who:'Mathieu Roux',site:'—',date:'2026-04-19',desc:'Problème signalé : Écran fissuré'},
+    {type:'retour',mat:'Laser télémètre Leica DISTO',who:'Julien Favre',site:'Résidence La Ducière',date:'2026-04-15',desc:'Retour RES-004 – ✅ Bon état'},
+  ]
+};
+
+// ══════ SETUP ══════
+function checkCfg(){
+  const ok=UUID.test(document.getElementById('cfg-cid').value.trim())&&UUID.test(document.getElementById('cfg-tid').value.trim());
+  document.getElementById('conn-btn').disabled=!ok;
+  document.getElementById('cfg-ok').style.display=ok?'block':'none';
+}
+async function connectMs(){
+  const cid=document.getElementById('cfg-cid').value.trim(),tid=document.getElementById('cfg-tid').value.trim();
+  adminPin=document.getElementById('cfg-pin').value;
+  if(!adminPin){alert('Veuillez définir un code PIN admin');return;}
+  showLoad('Connexion à Microsoft 365…');
+  try{
+    msalApp=new msal.PublicClientApplication({auth:{clientId:cid,authority:'https://login.microsoftonline.com/'+tid,redirectUri:location.href.split('?')[0]},cache:{cacheLocation:'sessionStorage'}});
+    await msalApp.initialize();
+    const resp=await msalApp.loginPopup({scopes:['Files.ReadWrite','User.Read']});
+    token=resp.accessToken;
+    localStorage.setItem('amo_cfg',JSON.stringify({cid,tid,pin:adminPin}));
+    hideLoad();
+    document.getElementById('setup').style.display='none';
+    document.getElementById('app').style.display='block';
+    document.getElementById('share-url').textContent=location.href;
+    await loadData();
+    showId();
+  }catch(e){hideLoad();toast('Erreur connexion : '+e.message,'err');}
+}
+function startDemo(){
+  isDemo=true;
+  adminPin=document.getElementById('cfg-pin').value||'1234';
+  db=JSON.parse(JSON.stringify(DEMO));
+  document.getElementById('setup').style.display='none';
+  document.getElementById('app').style.display='block';
+  document.getElementById('sdot').className='sdot demo';
+  document.getElementById('share-url').textContent='Mode démo — données locales uniquement';
+  showId();
+  toast('Mode démo activé','warn');
+}
+window.addEventListener('load',()=>{
+  const s=localStorage.getItem('amo_cfg');
+  if(s){try{const c=JSON.parse(s);['cfg-cid','cfg-tid'].forEach((id,i)=>document.getElementById(id).value=[c.cid,c.tid][i]||'');document.getElementById('cfg-pin').value=c.pin||'';adminPin=c.pin||'';checkCfg();}catch(e){}}
+});
+
+// ══════ GRAPH ══════
+async function gFetch(url,opts={}){
+  const r=await fetch('https://graph.microsoft.com/v1.0'+url,{...opts,headers:{'Authorization':'Bearer '+token,'Content-Type':'application/json',...(opts.headers||{})}});
+  if(!r.ok)throw new Error(await r.text());
+  if(r.status===204)return null;
+  return r.json();
+}
+async function loadData(){
+  if(isDemo)return;
+  showLoad('Chargement depuis OneDrive…');
+  try{
+    let data;
+    try{data=await gFetch('/me/drive/root:/'+FILE+':/content');}
+    catch(e){data={materiel:[],reservations:[],problemes:[],historique:[]};await saveData(data);}
+    db=data;
+    document.getElementById('sdot').className='sdot ok';
+    hideLoad();
+  }catch(e){hideLoad();toast('Erreur chargement : '+e.message,'err');document.getElementById('sdot').className='sdot err';db=JSON.parse(JSON.stringify(DEMO));}
+}
+async function saveData(d){
+  if(isDemo)return;
+  try{
+    await gFetch('/me/drive/root:/'+FILE+':/content',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(d||db)});
+    document.getElementById('sdot').className='sdot ok';
+  }catch(e){toast('Erreur sauvegarde : '+e.message,'err');document.getElementById('sdot').className='sdot err';}
+}
+const save=()=>saveData();
+
+// ══════ IDENTITY ══════
+function showId(){document.getElementById('identity').classList.add('open');}
+function showPin(){document.getElementById('pin-zone').style.display='block';document.getElementById('pin-in').focus();}
+function okAdmin(){
+  if(document.getElementById('pin-in').value!==adminPin){document.getElementById('pin-err').style.display='block';document.getElementById('pin-in').value='';return;}
+  user={name:'Responsable Matériel',role:'admin'};applyRole();closeId();toast('Accès admin activé 🔐','ok');
+}
+function okCollab(){
+  const n=document.getElementById('collab-name').value.trim();
+  if(!n){document.getElementById('collab-name').focus();return;}
+  user={name:n,role:'user'};applyRole();closeId();
+  document.getElementById('r-who').value=n;document.getElementById('p-who').value=n;
+  toast('Bienvenue '+n+' 👋','ok');
+}
+function closeId(){
+  document.getElementById('identity').classList.remove('open');
+  document.getElementById('uname').textContent=user.name;
+  const rb=document.getElementById('urb');rb.textContent=user.role==='admin'?'ADMIN':'Collaborateur';
+  rb.className='rb '+(user.role==='admin'?'admin':'user');
+  renderAll();
+}
+function applyRole(){document.querySelectorAll('.admin-only').forEach(e=>e.style.display=user.role==='admin'?'':'none');}
+function switchUser(){
+  document.getElementById('pin-zone').style.display='none';
+  document.getElementById('pin-in').value='';
+  document.getElementById('pin-err').style.display='none';
+  document.getElementById('collab-name').value='';
+  document.getElementById('identity').classList.add('open');
+}
+
+// ══════ RENDER ══════
+function renderAll(){renderStats();renderInv();renderRes();updateResTabs();renderProbs();renderHist();}
+function pill(s){
+  const m={Disponible:'pok',Réservé:'pwarn',Problème:'pdanger','En cours':'pwarn','À venir':'pinfo',Terminée:'pmuted',Ouvert:'pdanger','En traitement':'pwarn',Résolu:'pok',Critique:'pdanger',Moyen:'pwarn',Faible:'pok'};
+  return`<span class="pill ${m[s]||'pinfo'}">${s}</span>`;
+}
+function fmt(d){if(!d)return'—';const[y,m,j]=d.split('-');return`${j}/${m}/${y}`;}
+function today(){return new Date().toISOString().slice(0,10);}
+
+function renderStats(){
+  const t=db.materiel.length,d=db.materiel.filter(m=>m.statut==='Disponible').length,
+    r=db.reservations.filter(r=>['En cours','À venir'].includes(r.statut)).length,
+    p=db.problemes.filter(p=>p.statut==='Ouvert').length;
+  document.getElementById('stats').innerHTML=`
+    <div class="sc" style="--c:var(--accent2)"><div class="sl">Équipements</div><div class="sv">${t}</div><div class="sd">références enregistrées</div></div>
+    <div class="sc" style="--c:var(--ok)"><div class="sl">Disponibles</div><div class="sv">${d}</div><div class="sd">prêts à l'emploi</div></div>
+    <div class="sc" style="--c:var(--warn)"><div class="sl">En sortie</div><div class="sv">${r}</div><div class="sd">réservations actives</div></div>
+    <div class="sc" style="--c:var(--danger)"><div class="sl">Problèmes ouverts</div><div class="sv">${p}</div><div class="sd">signalements en attente</div></div>`;
+  const b=document.getElementById('bprob');b.textContent=p;b.style.display=p?'flex':'none';
+}
+
+function renderInv(list){
+  const data=list||db.materiel,a=user.role==='admin';
+  if(!data.length){document.getElementById('inv-tb').innerHTML='<tr><td colspan="8"><div class="empty"><div class="empty-icon">📭</div><div>Aucun équipement</div></div></td></tr>';return;}
+  document.getElementById('inv-tb').innerHTML=data.map(m=>`
+    <tr>
+      <td><span class="ctag">${m.ref}</span></td>
+      <td><strong>${EMOJ[m.cat]||'📦'} ${m.name}</strong>${m.notes?`<br><small style="color:var(--muted);font-size:11px">${m.notes}</small>`:''}</td>
+      <td><span class="ctag">${m.cat}</span></td>
+      <td style="text-align:center;font-family:var(--fm)">${m.qty}</td>
+      <td style="text-align:center;font-family:var(--fm);color:${m.dispo>0?'var(--ok)':'var(--danger)'}">${m.dispo}</td>
+      <td>${pill(m.statut)}</td>
+      <td style="color:var(--muted);font-size:12px">${m.loc||'—'}</td>
+      <td><div class="acts">
+        ${m.dispo>0?`<button class="btn bo bsm" onclick="qRes('${m.id}')">📅 Réserver</button>`:'<span style="color:var(--muted);font-size:11px">Indisponible</span>'}
+        <button class="btn bo bsm" style="color:var(--danger);border-color:rgba(255,90,90,.3)" onclick="qProb('${m.id}')">⚠</button>
+        ${a?`<button class="btn bw bsm" onclick="editMat('${m.id}')">✏️</button>`:''}
+        ${a?`<button class="btn bo bsm" style="color:var(--muted)" onclick="confirmDel('${m.id}')">🗑</button>`:''}
+      </div></td>
+    </tr>`).join('');
+}
+function filterInv(v){
+  const q=(v||document.querySelector('#view-inventaire .sb2').value).toLowerCase();
+  const cat=document.getElementById('fcat').value,st=document.getElementById('fst').value;
+  renderInv(db.materiel.filter(m=>(!q||m.name.toLowerCase().includes(q)||m.ref.toLowerCase().includes(q))&&(!cat||m.cat===cat)&&(!st||m.statut===st)));
+}
+
+// ── RESERVATIONS ──
+function switchResTab(tab){
+  resTab=tab;
+  document.getElementById('tab-actives').className='tab'+(tab==='actives'?' active':'');
+  document.getElementById('tab-archives').className='tab'+(tab==='archives'?' active':'');
+  document.getElementById('res-active-section').style.display=tab==='actives'?'block':'none';
+  document.getElementById('res-archive-section').style.display=tab==='archives'?'block':'none';
+  if(tab==='archives')renderArch();
+}
+function updateResTabs(){
+  const actives=db.reservations.filter(r=>['En cours','À venir'].includes(r.statut));
+  const archives=db.reservations.filter(r=>r.statut==='Terminée');
+  document.getElementById('cnt-actives').textContent=actives.length;
+  document.getElementById('cnt-archives').textContent=archives.length;
+}
+function renderRes(list){
+  const data=list||db.reservations.filter(r=>['En cours','À venir'].includes(r.statut));
+  const a=user.role==='admin';
+  if(!data.length){document.getElementById('res-tb').innerHTML='<tr><td colspan="8"><div class="empty"><div class="empty-icon">📅</div><div>Aucune réservation active</div></div></td></tr>';return;}
+  document.getElementById('res-tb').innerHTML=data.map(r=>`
+    <tr>
+      <td><span class="ctag">${r.id}</span></td>
+      <td><strong>${r.matName}</strong><br><small style="color:var(--muted)">× ${r.qty}</small></td>
+      <td>${r.who}</td>
+      <td style="font-size:12px;color:var(--muted)">${r.site}</td>
+      <td style="font-family:var(--fm);font-size:12px">${fmt(r.start)}</td>
+      <td style="font-family:var(--fm);font-size:12px">${fmt(r.end)}</td>
+      <td>${pill(r.statut)}</td>
+      <td><div class="acts">
+        ${r.statut==='En cours'&&(a||r.who===user.name)?`<button class="btn bo bsm" onclick="openRet('${r.id}')">↩ Retour</button>`:''}
+        ${r.statut==='À venir'&&a?`<button class="btn bp bsm" onclick="startRes('${r.id}')">▶ Démarrer</button>`:''}
+      </div></td>
+    </tr>`).join('');
+  updateResTabs();
+}
+function renderArch(list){
+  const a=user.role==='admin';
+  const data=list||db.reservations.filter(r=>r.statut==='Terminée');
+  if(!data.length){document.getElementById('arch-tb').innerHTML='<tr><td colspan="8"><div class="empty"><div class="empty-icon">🗂️</div><div>Aucune réservation archivée</div></div></td></tr>';return;}
+  document.getElementById('arch-tb').innerHTML=data.map(r=>`
+    <tr class="archived-row">
+      <td><span class="ctag">${r.id}</span></td>
+      <td><strong>${r.matName}</strong><br><small style="color:var(--muted)">× ${r.qty}</small></td>
+      <td>${r.who}</td>
+      <td style="font-size:12px;color:var(--muted)">${r.site}</td>
+      <td style="font-family:var(--fm);font-size:12px">${fmt(r.start)}</td>
+      <td style="font-family:var(--fm);font-size:12px">${fmt(r.end)}</td>
+      <td>${r.retourEtat?`<span style="font-size:12px">${r.retourEtat}</span>`:'—'}${r.retourCmt?`<br><small style="color:var(--muted);font-size:11px">${r.retourCmt}</small>`:''}</td>
+      <td class="admin-only">${a?`<button class="btn bo bsm" style="color:var(--danger);border-color:rgba(255,90,90,.3)" onclick="confirmDelArch('${r.id}')">🗑 Supprimer</button>`:'—'}</td>
+    </tr>`).join('');
+  // reapply admin visibility
+  if(a)document.querySelectorAll('.admin-only').forEach(e=>e.style.display='');
+}
+function filterArch(v){
+  const q=v.toLowerCase();
+  renderArch(db.reservations.filter(r=>r.statut==='Terminée'&&(!q||r.matName.toLowerCase().includes(q)||r.who.toLowerCase().includes(q)||r.site.toLowerCase().includes(q))));
+}
+
+function renderProbs(list){
+  const st=document.getElementById('fprob').value,a=user.role==='admin';
+  const q=document.querySelector('#view-problemes .sb2')?.value.toLowerCase()||'';
+  const data=(list||db.problemes).filter(p=>(!st||p.statut===st)&&(!q||p.title.toLowerCase().includes(q)||p.matName.toLowerCase().includes(q)||p.who.toLowerCase().includes(q)));
+  const el=document.getElementById('prob-list');
+  if(!data.length){el.innerHTML='<div class="empty"><div class="empty-icon">✅</div><div>Aucun problème signalé</div></div>';return;}
+  el.innerHTML=data.map(p=>`
+    <div class="prob-card">
+      <div class="ph"><span style="font-size:18px">${p.sev==='Critique'?'🔴':p.sev==='Moyen'?'🟡':'🟢'}</span><span class="ptitle">${p.title}</span>${pill(p.sev)}${pill(p.statut)}</div>
+      <div class="pbody">${p.desc||'—'}</div>
+      <div class="pfoot">
+        <span class="pmeta">📦 ${p.matName}</span>
+        <span class="pmeta">👤 ${p.who}</span>
+        <span class="pmeta">🗓 ${fmt(p.date)}</span>
+        <span class="ctag">${p.id}</span>
+        ${a?`<div style="margin-left:auto;display:flex;gap:6px">
+          ${p.statut==='Ouvert'?`<button class="btn bo bsm" onclick="updProb('${p.id}','En traitement')">🔧 Prendre en charge</button>`:''}
+          ${p.statut==='En traitement'?`<button class="btn bo bsm" style="color:var(--ok);border-color:rgba(78,203,113,.3)" onclick="updProb('${p.id}','Résolu')">✅ Résolu</button>`:''}
+        </div>`:''}
+      </div>
+    </div>`).join('');
+}
+function filterProbs(v){renderProbs();}
+
+function renderHist(list){
+  const ic={sortie:{e:'📤',c:'var(--warn)'},retour:{e:'📥',c:'var(--ok)'},probleme:{e:'⚠️',c:'var(--danger)'},ajout:{e:'➕',c:'var(--accent2)'},modif:{e:'✏️',c:'var(--accent)'},suppression:{e:'🗑',c:'var(--muted)'}};
+  const q=document.querySelector('#view-historique .sb2')?.value.toLowerCase()||'';
+  const data=[...(list||db.historique)].reverse().filter(h=>!q||h.mat.toLowerCase().includes(q)||h.who.toLowerCase().includes(q)||h.desc.toLowerCase().includes(q));
+  if(!data.length){document.getElementById('hist-list').innerHTML='<div class="empty"><div class="empty-icon">🕐</div><div>Aucun événement</div></div>';return;}
+  document.getElementById('hist-list').innerHTML=data.map(h=>{
+    const i=ic[h.type]||{e:'📌',c:'var(--muted)'};
+    return`<div class="tl">
+      <div class="tl-dot" style="background:${i.c}22;color:${i.c}">${i.e}</div>
+      <div class="tlc">
+        <div class="tlh"><span class="tlmat">${h.mat}</span><span class="pill ${h.type==='retour'?'pok':h.type==='sortie'?'pwarn':h.type==='probleme'?'pdanger':'pmuted'}">${h.type.charAt(0).toUpperCase()+h.type.slice(1)}</span><span class="tldate">${fmt(h.date)}</span></div>
+        <div class="tldesc">${h.desc}</div>
+        <div class="tlwho">👤 ${h.who}${h.site&&h.site!=='—'?' · 📍 '+h.site:''}</div>
+      </div>
+    </div>`;}).join('');
+}
+function filterHist(v){renderHist();}
+
+// ══════ MATERIEL ACTIONS ══════
+function fillSelects(){
+  const opts=db.materiel.map(m=>`<option value="${m.id}">${m.ref} – ${m.name} (${m.dispo} dispo.)</option>`).join('');
+  document.getElementById('r-mat').innerHTML=opts;
+  document.getElementById('p-mat').innerHTML=opts;
+}
+
+// ADD / EDIT MATERIEL
+function openAddMat(){
+  document.getElementById('m-edit-id').value='';
+  document.getElementById('m-add-title').textContent='➕ Ajouter un équipement';
+  document.getElementById('m-add-save-btn').textContent='Enregistrer';
+  ['m-ref','m-name','m-loc','m-notes'].forEach(i=>document.getElementById(i).value='');
+  document.getElementById('m-qty').value=1;
+  document.getElementById('m-cat').value='Mesure';
+  openM('m-add');
+}
+function editMat(id){
+  const m=db.materiel.find(x=>x.id===id);
+  document.getElementById('m-edit-id').value=id;
+  document.getElementById('m-add-title').textContent='✏️ Modifier l\'équipement';
+  document.getElementById('m-add-save-btn').textContent='Mettre à jour';
+  document.getElementById('m-ref').value=m.ref;
+  document.getElementById('m-name').value=m.name;
+  document.getElementById('m-cat').value=m.cat;
+  document.getElementById('m-qty').value=m.qty;
+  document.getElementById('m-loc').value=m.loc||'';
+  document.getElementById('m-notes').value=m.notes||'';
+  openM('m-add');
+}
+async function saveMat(){
+  const ref=document.getElementById('m-ref').value.trim(),name=document.getElementById('m-name').value.trim();
+  if(!ref||!name){toast('Référence et désignation obligatoires','warn');return;}
+  const cat=document.getElementById('m-cat').value,qty=parseInt(document.getElementById('m-qty').value)||1,
+        loc=document.getElementById('m-loc').value.trim(),notes=document.getElementById('m-notes').value.trim();
+  const editId=document.getElementById('m-edit-id').value;
+  if(editId){
+    // EDIT
+    const m=db.materiel.find(x=>x.id===editId);
+    const qtyDiff=qty-m.qty;
+    m.ref=ref;m.name=name;m.cat=cat;m.qty=qty;m.dispo=Math.max(0,m.dispo+qtyDiff);m.loc=loc;m.notes=notes;
+    if(m.dispo>0&&m.statut!=='Problème')m.statut='Disponible';
+    db.historique.push({type:'modif',mat:name,who:user.name,site:'—',date:today(),desc:`Modification de l'équipement ${ref}`});
+    toast(name+' mis à jour ✅','ok');
+  }else{
+    // ADD
+    const id='MAT-'+String(db.materiel.length+1).padStart(3,'0');
+    db.materiel.push({id,ref,name,cat,qty,dispo:qty,loc,notes,statut:'Disponible'});
+    db.historique.push({type:'ajout',mat:name,who:user.name,site:'—',date:today(),desc:`Ajout : ${ref} – ${name}`});
+    toast(name+' ajouté ✅','ok');
+  }
+  await save();closeM('m-add');renderAll();fillSelects();
+}
+
+// CONFIRM DELETE MODAL
+function confirmDel(id){
+  const m=db.materiel.find(x=>x.id===id);
+  document.getElementById('conf-icon').textContent='🗑';
+  document.getElementById('conf-title').textContent='Supprimer l\'équipement ?';
+  document.getElementById('conf-sub').innerHTML=`<strong>${m.name}</strong> (${m.ref}) sera définitivement supprimé de l'inventaire.<br><br>Cette action est irréversible.`;
+  document.getElementById('conf-ok-btn').textContent='Supprimer';
+  document.getElementById('conf-ok-btn').onclick=()=>delMat(id);
+  openM('m-confirm');
+}
+async function delMat(id){
+  const m=db.materiel.find(x=>x.id===id);
+  db.materiel=db.materiel.filter(x=>x.id!==id);
+  db.historique.push({type:'suppression',mat:m.name,who:user.name,site:'—',date:today(),desc:`Suppression de l'inventaire : ${m.ref}`});
+  await save();closeM('m-confirm');renderAll();fillSelects();toast(m.name+' supprimé','warn');
+}
+
+function confirmDelArch(id){
+  const r=db.reservations.find(x=>x.id===id);
+  document.getElementById('conf-icon').textContent='🗂️';
+  document.getElementById('conf-title').textContent='Supprimer cette archive ?';
+  document.getElementById('conf-sub').innerHTML=`La réservation <strong>${r.id}</strong> (${r.matName} – ${r.who}) sera définitivement supprimée de l'historique.`;
+  document.getElementById('conf-ok-btn').textContent='Supprimer l\'archive';
+  document.getElementById('conf-ok-btn').onclick=()=>delArch(id);
+  openM('m-confirm');
+}
+async function delArch(id){
+  const r=db.reservations.find(x=>x.id===id);
+  db.reservations=db.reservations.filter(x=>x.id!==id);
+  await save();closeM('m-confirm');renderArch();updateResTabs();toast('Archive '+r.id+' supprimée','warn');
+}
+
+// ══════ RESERVATION ACTIONS ══════
+async function addRes(){
+  const matId=document.getElementById('r-mat').value,qty=parseInt(document.getElementById('r-qty').value)||1,
+        who=document.getElementById('r-who').value.trim(),site=document.getElementById('r-site').value.trim(),
+        start=document.getElementById('r-start').value,end=document.getElementById('r-end').value,
+        notes=document.getElementById('r-notes').value.trim();
+  if(!who||!site||!start||!end){toast('Tous les champs * sont obligatoires','warn');return;}
+  const mat=db.materiel.find(m=>m.id===matId);
+  if(mat.dispo<qty){toast(`Seulement ${mat.dispo} unité(s) disponible(s)`,'warn');return;}
+  const id='RES-'+String(db.reservations.length+1).padStart(3,'0');
+  db.reservations.push({id,matId,matName:mat.name,qty,who,site,start,end,statut:'À venir',notes,retourEtat:'',retourCmt:''});
+  mat.dispo-=qty;if(mat.dispo===0)mat.statut='Réservé';
+  db.historique.push({type:'sortie',mat:mat.name,who,site,date:start,desc:`Réservation ${id} créée – Qté : ${qty}`});
+  await save();closeM('m-res');renderAll();toast(`Réservation ${id} créée ✅`,'ok');
+  ['r-who','r-site','r-notes'].forEach(i=>document.getElementById(i).value='');document.getElementById('r-qty').value=1;
+}
+async function startRes(id){
+  const r=db.reservations.find(x=>x.id===id);r.statut='En cours';
+  await save();renderAll();toast('Réservation '+id+' démarrée','ok');
+}
+function openRet(id){
+  curRetId=id;const r=db.reservations.find(x=>x.id===id);
+  document.getElementById('ret-info').innerHTML=`<strong>${r.matName}</strong> × ${r.qty}<br>📍 ${r.site} · 👤 ${r.who}<br>📅 Prévu : ${fmt(r.start)} → ${fmt(r.end)}`;
+  openM('m-ret');
+}
+async function doRetour(){
+  const r=db.reservations.find(x=>x.id===curRetId),etat=document.getElementById('ret-etat').value,cmt=document.getElementById('ret-cmt').value.trim();
+  r.statut='Terminée';r.retourEtat=etat;r.retourCmt=cmt;
+  const m=db.materiel.find(x=>x.id===r.matId);
+  m.dispo+=r.qty;if(m.dispo>0&&m.statut!=='Problème')m.statut='Disponible';
+  db.historique.push({type:'retour',mat:m.name,who:r.who,site:r.site,date:today(),desc:`Retour ${r.id} – ${etat}${cmt?' – '+cmt:''}`});
+  await save();closeM('m-ret');renderAll();toast('Retour enregistré – '+etat,'ok');document.getElementById('ret-cmt').value='';
+}
+
+// ══════ PROBLEME ACTIONS ══════
+async function addProb(){
+  const matId=document.getElementById('p-mat').value,who=document.getElementById('p-who').value.trim()||user.name||'Anonyme',
+        sev=document.getElementById('p-sev').value,title=document.getElementById('p-title').value.trim(),
+        desc=document.getElementById('p-desc').value.trim();
+  if(!sev||!title){toast('Sévérité et titre obligatoires','warn');return;}
+  const mat=db.materiel.find(m=>m.id===matId);
+  const id='PRO-'+String(db.problemes.length+1).padStart(3,'0');
+  db.problemes.push({id,matId,matName:mat.name,who,sev,title,desc,statut:'Ouvert',date:today()});
+  mat.statut='Problème';mat.dispo=0;
+  db.historique.push({type:'probleme',mat:mat.name,who,site:'—',date:today(),desc:`Problème signalé : ${title}`});
+  await save();closeM('m-prob');renderAll();toast(`Problème ${id} signalé ⚠️`,'warn');
+  ['p-who','p-title','p-desc'].forEach(i=>document.getElementById(i).value='');
+  document.getElementById('p-sev').value='';document.querySelectorAll('.svb').forEach(b=>b.className='svb');
+}
+async function updProb(id,statut){
+  const p=db.problemes.find(x=>x.id===id);p.statut=statut;
+  if(statut==='Résolu'){
+    const m=db.materiel.find(x=>x.id===p.matId);
+    if(m){m.statut='Disponible';m.dispo=Math.max(1,m.dispo);}
+    db.historique.push({type:'retour',mat:p.matName,who:user.name,site:'—',date:today(),desc:`Problème ${id} résolu`});
+  }
+  await save();renderAll();toast('Mis à jour : '+statut,'ok');
+}
+
+// ══════ QUICK SHORTCUTS ══════
+function qRes(id){fillSelects();document.getElementById('r-mat').value=id;document.getElementById('r-who').value=user.name||'';openM('m-res');}
+function qProb(id){fillSelects();document.getElementById('p-mat').value=id;document.getElementById('p-who').value=user.name||'';openM('m-prob');}
+function prepResa(){fillSelects();document.getElementById('r-who').value=user.name||'';}
+function prepProb(){fillSelects();document.getElementById('p-who').value=user.name||'';}
+function setSev(v,el){document.getElementById('p-sev').value=v;document.querySelectorAll('.svb').forEach(b=>b.className='svb');el.className='svb '+(v==='Faible'?'sl':v==='Moyen'?'sm':'sh');}
+
+// ══════ UTILS ══════
+function goView(name,btn){
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  document.querySelectorAll('.nb').forEach(b=>b.classList.remove('active'));
+  document.getElementById('view-'+name).classList.add('active');btn.classList.add('active');
+}
+function openM(id){document.getElementById(id).classList.add('open');}
+function closeM(id){document.getElementById(id).classList.remove('open');}
+document.querySelectorAll('.mo').forEach(o=>o.addEventListener('click',e=>{if(e.target===o)o.classList.remove('open');}));
+// Override add button to use new openAddMat
+document.querySelector('[onclick="openM(\'m-add\')"]')&&(document.querySelector('[onclick="openM(\'m-add\')"]').onclick=openAddMat);
+function showLoad(m){document.getElementById('load-msg').textContent=m;document.getElementById('loading').style.display='flex';}
+function hideLoad(){document.getElementById('loading').style.display='none';}
+function copyLink(){navigator.clipboard.writeText(location.href);toast('Lien copié 📋','ok');}
+function toast(msg,type='ok'){
+  const w=document.getElementById('tw2'),e=document.createElement('div');
+  e.className=`toast t${type}`;e.innerHTML=`<span>${type==='ok'?'✅':type==='warn'?'⚠️':'❌'}</span> ${msg}`;
+  w.appendChild(e);setTimeout(()=>e.remove(),4000);
+}
+document.getElementById('r-start').value=today();
+const ed=new Date();ed.setDate(ed.getDate()+3);document.getElementById('r-end').value=ed.toISOString().slice(0,10);
+</script>
+</body>
+</html>
